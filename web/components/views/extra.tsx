@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, money, when } from "@/lib/api";
 import { apiBase } from "@/lib/nav";
-import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, useApi } from "@/components/kit";
+import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, ViewLink, useApi } from "@/components/kit";
 import { Confirm, Modal } from "@/components/Modal";
 import { useRole } from "./common";
 
@@ -19,11 +19,16 @@ export function TeamView() {
   const [detail, setDetail] = useState<any | null>(null);
   const [edit, setEdit] = useState<any | null>(null);
   const [remove, setRemove] = useState<any | null>(null);
+  const [add, setAdd] = useState<Record<string, string> | null>(null);
   const [msg, setMsg] = useState("");
   if (loading) return <Loading />;
   const all = arr(data);
   const departments = [...new Set(all.map((p) => p.department).filter(Boolean))] as string[];
   const rows = all.filter((p) => (dept === "all" || p.department === dept) && `${p.name} ${p.email} ${p.position}`.toLowerCase().includes(q.trim().toLowerCase()));
+  async function create(e: React.FormEvent) {
+    e.preventDefault(); setMsg("");
+    try { await api("/api/admin/employees", { body: add }); setAdd(null); reload(); } catch (err) { setMsg(err instanceof Error ? err.message : "Could not add"); }
+  }
   async function save(e: React.FormEvent) {
     e.preventDefault(); setMsg("");
     try { await api(`/api/admin/employees/${edit.id}`, { method: "PUT", body: { name: edit.name, position: edit.position, department: edit.department, phone: edit.phone, location: edit.location, skills: edit.skills, role: edit.role } }); setEdit(null); reload(); }
@@ -34,7 +39,9 @@ export function TeamView() {
       actions={<>
         <input className="dx-input w-48" type="search" placeholder="Search people" aria-label="Search people" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="dx-input w-auto" aria-label="Department" value={dept} onChange={(e) => setDept(e.target.value)}><option value="all">All departments</option>{departments.map((d) => <option key={d}>{d}</option>)}</select>
+        {role === "admin" && <button className="dx-btn dx-primary" onClick={() => { setMsg(""); setAdd({ name: "", email: "", department: "", position: "", role: "employee", password: "" }); }}>Add employee</button>}
       </>}>
+      <p className="-mt-2 text-sm text-muted">Press <b>View</b> on any row for the full profile: tasks, hours, projects, leave and a weekly performance trend.</p>
       {error && <Msg>{error}</Msg>}
       <Panel pad={false}>
         <Table rows={rows} empty="No one matches." art="tv-empty-employees" cols={[
@@ -43,7 +50,7 @@ export function TeamView() {
           { head: "Designation", cell: (r) => r.position || "-" },
           { head: "Done", cell: (r) => r.completedTasks ?? "-" },
           { head: "Completion", cell: (r) => (r.completionRate != null ? <Bar value={Number(r.completionRate)} /> : "-") },
-          ...(role === "admin" ? [{ head: "", cell: (r: any) => <span className="flex gap-1.5"><button className="dx-btn dx-ghost min-h-8" onClick={() => { setMsg(""); setEdit({ ...r }); }}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(r)}>Remove</button></span> }] : []),
+          { head: "Actions", cell: (r: any) => <span className="flex gap-1.5"><ViewLink href={`/${role}/people/${r.id}`} />{role === "admin" && <><button className="dx-btn dx-ghost min-h-8" onClick={() => { setMsg(""); setEdit({ ...r }); }}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(r)}>Remove</button></>}</span> },
         ]} />
       </Panel>
 
@@ -63,6 +70,20 @@ export function TeamView() {
         )}
       </Modal>
 
+      <Modal open={!!add} title="Add employee" onClose={() => setAdd(null)}>
+        {add && (
+          <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
+            <Field label="Name"><input className="dx-input" required value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} /></Field>
+            <Field label="Email"><input className="dx-input" type="email" required value={add.email} onChange={(e) => setAdd({ ...add, email: e.target.value })} /></Field>
+            <Field label="Department"><input className="dx-input" required value={add.department} onChange={(e) => setAdd({ ...add, department: e.target.value })} /></Field>
+            <Field label="Designation"><input className="dx-input" required value={add.position} onChange={(e) => setAdd({ ...add, position: e.target.value })} /></Field>
+            <Field label="Role"><select className="dx-input" value={add.role} onChange={(e) => setAdd({ ...add, role: e.target.value })}><option value="employee">Employee</option><option value="teamlead">Team lead</option><option value="manager">Manager</option><option value="hr">HR</option><option value="admin">Admin</option></select></Field>
+            <Field label="Temporary password"><input className="dx-input" type="password" minLength={8} required value={add.password} onChange={(e) => setAdd({ ...add, password: e.target.value })} /></Field>
+            {msg && <div className="sm:col-span-2"><Msg>{msg}</Msg></div>}
+            <div className="flex justify-end gap-2 sm:col-span-2"><button type="button" className="dx-btn dx-ghost" onClick={() => setAdd(null)}>Cancel</button><button className="dx-btn dx-primary">Add employee</button></div>
+          </form>
+        )}
+      </Modal>
       <Modal open={!!edit} title="Edit employee" onClose={() => setEdit(null)}>
         {edit && (
           <form onSubmit={save} className="grid gap-3 sm:grid-cols-2">

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Figtree, Schibsted_Grotesk } from "next/font/google";
 import { AuthProvider } from "@/lib/auth";
@@ -6,6 +6,8 @@ import "./globals.css";
 
 const head = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-head", weight: ["600", "700"] });
 const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
+
+export const viewport: Viewport = { colorScheme: "light", themeColor: "#ffffff" };
 
 export const metadata: Metadata = {
   title: { default: "TaskVise - Tasks, projects and workload for your whole team", template: "%s | TaskVise" },

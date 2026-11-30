@@ -524,11 +524,10 @@ def api_update_project_progress(project_id):
 @login_required
 def api_update_task_progress(task_id):
     """Update task progress"""
-    data = request.get_json(force=True) or {}
-    progress = int(data.get('progress', 0))
-
+    from .progress import recompute_all, task_progress  # progress is calculated from status and hours, never typed in
     try:
-        update_by_id(TASKS_CSV, task_id, {'progress': str(progress)}, TASK_FIELDNAMES)
+        recompute_all()
+        progress = task_progress(find_by_id(TASKS_CSV, task_id) or {})
 
         task = find_by_id(TASKS_CSV, task_id)
         if task and task.get('project_id'):

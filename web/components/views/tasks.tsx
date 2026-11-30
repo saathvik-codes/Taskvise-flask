@@ -24,6 +24,7 @@ export function TasksView() {
   const [q, setQ] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [notes, setNotes] = useState("");
+  const [hours, setHours] = useState("");
   if (loading) return <Loading />;
 
   const all = Array.isArray(data) ? data : [];
@@ -44,7 +45,13 @@ export function TasksView() {
     else await api(itemPath(t.id), { method: "PUT", body: { status } });
     reload(); if (detail?.id === t.id) setDetail({ ...t, status });
   }
-  async function setProgress(t: Task, progress: number) { await api(`/api/task/${t.id}/progress`, { method: "PUT", body: { progress } }); reload(); }
+  async function logTime(t: Task) {
+    try {
+      const r = await api<{ actualHours: string; status: string; progress: string }>("/api/employee/tasks/log-time", { body: { task_id: t.id, hours: Number(hours) } });
+      setHours(""); setMsg(`Logged. ${r.actualHours}h used so far, ${r.progress}% complete.`);
+      reload(); setDetail({ ...t, actual_hours: r.actualHours, status: r.status, progress: Number(r.progress) });
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Could not log time"); }
+  }
   async function startTimer(t: Task) { try { await api("/api/employee/tasks/start-timer", { body: { task_id: t.id } }); setMsg("Timer started. The task is now in progress."); reload(); setDetail({ ...t, status: "in-progress" }); } catch (e) { setMsg(e instanceof Error ? e.message : "Could not start the timer"); } }
   async function upload(t: Task) {
     if (!file) return;
@@ -73,7 +80,7 @@ export function TasksView() {
             <select className="dx-input min-h-8 w-auto py-0.5 text-xs" aria-label={`Status of ${t.title}`} value={String(t.status).toLowerCase()} onChange={(e) => setStatus(t, e.target.value)}>
               {STATUSES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>) },
-          ...(canManage ? [{ head: "", cell: (t: Task) => <span className="flex gap-1.5"><button className="dx-btn dx-ghost min-h-8" onClick={() => { setMsg(""); setForm({ id: t.id, title: t.title, description: t.description || "", assignee_id: t.assignee_id || "", project_id: t.project_id || "", priority: String(t.priority || "medium"), due_date: String(t.due_date || "").slice(0, 10), estimated_hours: String(t.estimated_hours || "") }); }}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(t)}>Delete</button></span> }] : []),
+          { head: "Actions", cell: (t: Task) => <span className="flex gap-1.5"><button className="dx-btn dx-ghost min-h-8" onClick={() => { setMsg(""); setDetail(t); }}>View</button>{canManage && <><button className="dx-btn dx-ghost min-h-8" onClick={() => { setMsg(""); setForm({ id: t.id, title: t.title, description: t.description || "", assignee_id: t.assignee_id || "", project_id: t.project_id || "", priority: String(t.priority || "medium"), due_date: String(t.due_date || "").slice(0, 10), estimated_hours: String(t.estimated_hours || "") }); }}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(t)}>Delete</button></>}</span> },
         ]} />
       </Panel>
 
@@ -90,10 +97,11 @@ export function TasksView() {
               <div><dt className="text-xs text-muted">Project</dt><dd className="font-semibold">{projectName(detail.project_id) || "-"}</dd></div>
             </dl>
             <div><span className="dx-label">Progress</span><Bar value={Number(detail.progress || 0)} />
-              <input type="range" min={0} max={100} step={5} defaultValue={Number(detail.progress || 0)} onMouseUp={(e) => setProgress(detail, Number((e.target as HTMLInputElement).value))} onKeyUp={(e) => setProgress(detail, Number((e.target as HTMLInputElement).value))} className="mt-2 w-full accent-[#ea580c]" aria-label="Task progress" /></div>
+              <p className="mt-1 text-xs text-muted">Calculated from the task&apos;s status and the hours used against the estimate. Update the status or log time and it moves by itself.</p></div>
             {role === "employee" && (
               <div className="grid gap-3 rounded-xl border border-line p-3">
-                <div className="flex items-center justify-between"><b>Work on this task</b><button className="dx-btn dx-ghost" onClick={() => startTimer(detail)}>Start timer</button></div>
+                <div className="flex items-center justify-between"><b>Work on this task</b><button className="dx-btn dx-ghost" onClick={() => startTimer(detail)}>Start task</button></div>
+                <div className="flex items-end gap-2"><Field label="Log time worked (hours)"><input className="dx-input w-40" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} placeholder="e.g. 2.5" /></Field><button className="dx-btn dx-primary" disabled={!hours} onClick={() => logTime(detail)}>Log time</button></div>
                 <Field label="Deliver a package (ZIP, RAR or 7Z)"><input className="dx-input" type="file" accept=".zip,.rar,.7z" onChange={(e) => setFile(e.target.files?.[0] || null)} /></Field>
                 <Field label="Notes for your manager"><textarea className="dx-input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
                 <button className="dx-btn dx-primary justify-self-start" disabled={!file} onClick={() => upload(detail)}>Deliver</button>

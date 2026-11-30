@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, when } from "@/lib/api";
 import { apiBase } from "@/lib/nav";
-import { Avatar, Badge, Bar, Field, Loading, Msg, Page, Panel, Table, useApi } from "@/components/kit";
+import { Avatar, Badge, Bar, Field, Loading, Msg, Page, Panel, Table, ViewLink, useApi } from "@/components/kit";
 import { Confirm, Modal } from "@/components/Modal";
 import { useRole } from "./common";
 
@@ -17,7 +17,6 @@ export function ProjectsView() {
   const { data, loading, error, reload } = useApi<any[]>(`/api/${base}/projects`);
   const people = useApi<any[]>(canEdit ? (role === "admin" ? "/api/admin/employees" : `/api/${base}/employees`) : null);
   const [form, setForm] = useState<typeof blank & { id?: string } | null>(null);
-  const [detail, setDetail] = useState<Project | null>(null);
   const [remove, setRemove] = useState<Project | null>(null);
   const [msg, setMsg] = useState("");
   const [filter, setFilter] = useState("all");
@@ -37,10 +36,9 @@ export function ProjectsView() {
       setForm(null); reload();
     } catch (err) { setMsg(err instanceof Error ? err.message : "Could not save the project"); }
   }
-  async function setProgress(p: Project, value: number) { await api(`/api/project/${p.id}/progress`, { method: "PUT", body: { progress: value } }); reload(); setDetail({ ...p, progress: value }); }
 
   return (
-    <Page title="Projects" subtitle={`${all.length} projects`}
+    <Page title="Projects" subtitle={`${all.length} projects. Progress is calculated from each project's tasks. Press View for the team, hours and a weekly trend.`}
       actions={<>
         <select className="dx-input w-auto" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}><option value="all">All</option>{STATUSES.map((s) => <option key={s} value={s}>{s.replace("-", " ")}</option>)}</select>
         {canEdit && <button className="dx-btn dx-primary" onClick={() => { setMsg(""); setForm({ ...blank }); }}>New project</button>}
@@ -48,31 +46,14 @@ export function ProjectsView() {
       {error && <Msg>{error}</Msg>}
       <Panel pad={false}>
         <Table rows={rows} empty="No projects here." art="tv-empty-projects" cols={[
-          { head: "Project", cell: (r) => <button className="text-left font-semibold hover:text-orange" onClick={() => setDetail(r)}>{r.name}</button> },
+          { head: "Project", cell: (r) => <Link className="font-semibold hover:text-orange" href={`/${role}/projects/${r.id}`}>{r.name}</Link> },
           { head: "Status", cell: (r) => <Badge>{String(r.status || "active")}</Badge> },
           { head: "Progress", cell: (r) => <Bar value={Number(r.progress || 0)} /> },
           { head: "Owner", cell: (r) => r.owner_name || "-" },
           { head: "Due", cell: (r) => <span className="whitespace-nowrap text-muted">{when(r.end_date || r.deadline)}</span> },
-          ...(canEdit ? [{ head: "", cell: (r: Project) => <span className="flex gap-1.5"><button className="dx-btn dx-ghost min-h-8" onClick={() => openEdit(r)}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(r)}>Delete</button></span> }] : []),
+          { head: "Actions", cell: (r: Project) => <span className="flex gap-1.5"><ViewLink href={`/${role}/projects/${r.id}`} />{canEdit && <><button className="dx-btn dx-ghost min-h-8" onClick={() => openEdit(r)}>Edit</button><button className="dx-btn dx-danger min-h-8" onClick={() => setRemove(r)}>Delete</button></>}</span> },
         ]} />
       </Panel>
-
-      <Modal open={!!detail} title={detail?.name || ""} onClose={() => setDetail(null)}>
-        {detail && (
-          <div className="grid gap-4 text-sm">
-            <p className="text-slate">{detail.description || "No description yet."}</p>
-            <Link className="dx-btn dx-primary w-fit" href={`/${role}/projects/${detail.id}`}>Open tasks, team and progress</Link>
-            <dl className="grid grid-cols-2 gap-3">
-              <div><dt className="text-xs text-muted">Status</dt><dd><Badge>{String(detail.status || "active")}</Badge></dd></div>
-              <div><dt className="text-xs text-muted">Owner</dt><dd className="font-semibold">{detail.owner_name || "-"}</dd></div>
-              <div><dt className="text-xs text-muted">Start</dt><dd>{when(detail.start_date) || "-"}</dd></div>
-              <div><dt className="text-xs text-muted">Due</dt><dd>{when(detail.end_date || detail.deadline) || "-"}</dd></div>
-            </dl>
-            <div><span className="dx-label">Progress: {Math.round(Number(detail.progress || 0))}%</span>
-              {canEdit ? <input type="range" min={0} max={100} step={5} value={Number(detail.progress || 0)} onChange={(e) => setDetail({ ...detail, progress: Number(e.target.value) })} onMouseUp={(e) => setProgress(detail, Number((e.target as HTMLInputElement).value))} onKeyUp={(e) => setProgress(detail, Number((e.target as HTMLInputElement).value))} className="w-full accent-[#ea580c]" aria-label="Project progress" /> : <Bar value={Number(detail.progress || 0)} />}</div>
-          </div>
-        )}
-      </Modal>
 
       <Modal open={!!form} title={form?.id ? "Edit project" : "New project"} onClose={() => setForm(null)}>
         {form && (

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
@@ -84,3 +85,6 @@ export const Field = ({ label, children }: { label: string; children: React.Reac
 export const Msg = ({ ok, children }: { ok?: boolean; children: React.ReactNode }) => <p role={ok ? "status" : "alert"} className={`rounded-lg px-3 py-2 text-sm ${ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>{children}</p>;
 export const Loading = () => <div className="grid gap-3"><div className="h-20 animate-pulse rounded-xl bg-[#efece4]" /><div className="h-48 animate-pulse rounded-xl bg-[#efece4]" /></div>;
 export const Avatar = ({ name }: { name: string }) => <span className="grid size-8 flex-none place-items-center rounded-lg bg-orange-soft text-xs font-bold text-orange-dark">{(name || "?").split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>;
+
+// An obvious way in: every list row gets one of these so people never have to guess that a name is clickable.
+export const ViewLink = ({ href, label = "View" }: { href: string; label?: string }) => <Link href={href} className="dx-btn dx-ghost min-h-8 whitespace-nowrap">{label}</Link>;

@@ -12,5 +12,6 @@ from .features import notes_api  # noqa: F401
 from .features import insights_api  # noqa: F401
 from .features import onboarding_api  # noqa: F401
 from .features import detail_api  # noqa: F401
+from .features import progress  # noqa: F401
 
 __all__ = ['app']

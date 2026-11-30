@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, when } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiBase } from "@/lib/nav";
-import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, useApi } from "@/components/kit";
+import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, ViewLink, useApi } from "@/components/kit";
 import { Confirm } from "@/components/Modal";
 import { useRole } from "./common";
 
@@ -174,52 +174,8 @@ export function AdminDashboard() {
   return (
     <Page title="Dashboard" subtitle="Your organisation at a glance.">
       <Strip items={[["Employees", s.totalEmployees], ["Active projects", s.activeProjects], ["Total tasks", s.totalTasks], ["Completed tasks", s.completedTasks]]} />
-      <Panel title="Recent projects" pad={false}>
-        <Table rows={arr(projects.data).slice(0, 8)} empty="No projects yet." art="tv-empty-projects" cols={[{ head: "Project", cell: (r) => <b>{r.name}</b> }, { head: "Owner", cell: (r) => r.owner_name || "-" }, { head: "Status", cell: (r) => <Badge>{r.status || "active"}</Badge> }, { head: "Progress", cell: (r) => <Bar value={Number(r.progress || 0)} /> }]} />
-      </Panel>
-    </Page>
-  );
-}
-
-export function AdminEmployees() {
-  const { data, loading, error, reload } = useApi<any[]>("/api/admin/employees");
-  const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ name: "", email: "", department: "", position: "", role: "employee", password: "" });
-  const [msg, setMsg] = useState("");
-  if (loading) return <Loading />;
-  const needle = q.trim().toLowerCase();
-  const rows = arr(data).filter((e) => `${e.name} ${e.email} ${e.department}`.toLowerCase().includes(needle));
-  async function add(ev: React.FormEvent) {
-    ev.preventDefault(); setMsg("");
-    try { await api("/api/admin/employees", { body: f }); setOpen(false); setF({ name: "", email: "", department: "", position: "", role: "employee", password: "" }); reload(); } catch (err) { setMsg(err instanceof Error ? err.message : "Could not add"); }
-  }
-  async function remove(id: string, name: string) { if (confirm(`Remove ${name}?`)) { await api(`/api/admin/employees/${id}`, { method: "DELETE" }); reload(); } }
-  return (
-    <Page title="Employees" subtitle={`${arr(data).length} people`}
-      actions={<><input className="dx-input w-56" type="search" placeholder="Search people" aria-label="Search people" value={q} onChange={(e) => setQ(e.target.value)} /><button className="dx-btn dx-primary" onClick={() => setOpen((o) => !o)}>{open ? "Close" : "Add employee"}</button></>}>
-      {error && <Msg>{error}</Msg>}
-      {open && (
-        <Panel title="New employee">
-          <form onSubmit={add} className="grid gap-3 sm:grid-cols-3">
-            <Field label="Name"><input className="dx-input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-            <Field label="Email"><input className="dx-input" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-            <Field label="Temporary password"><input className="dx-input" type="password" minLength={8} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></Field>
-            <Field label="Department"><input className="dx-input" required value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })} /></Field>
-            <Field label="Designation"><input className="dx-input" required value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} /></Field>
-            <Field label="Role"><select className="dx-input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}><option value="employee">Employee</option><option value="teamlead">Team lead</option><option value="manager">Manager</option><option value="hr">HR</option><option value="admin">Admin</option></select></Field>
-            {msg && <div className="sm:col-span-3"><Msg>{msg}</Msg></div>}
-            <div className="sm:col-span-3"><button className="dx-btn dx-primary">Add employee</button></div>
-          </form>
-        </Panel>
-      )}
-      <Panel pad={false}>
-        <Table rows={rows} empty="No one matches." art="tv-empty-employees" cols={[
-          { head: "Name", cell: (r) => <Link href={`/admin/people/${r.id}`} className="flex items-center gap-2"><Avatar name={r.name} /><span><b className="block text-sm hover:text-orange">{r.name}</b><span className="text-xs text-muted">{r.email}</span></span></Link> },
-          { head: "ID", cell: (r) => <span className="text-muted">{r.id}</span> }, { head: "Department", cell: (r) => r.department }, { head: "Role", cell: (r) => r.position || "-" },
-          { head: "Joined", cell: (r) => <span className="whitespace-nowrap text-muted">{when(r.join_date)}</span> },
-          { head: "", cell: (r) => <button className="dx-btn dx-danger min-h-8" onClick={() => remove(r.id, r.name)}>Remove</button> },
-        ]} />
+      <Panel title="Recent projects" pad={false} actions={<Link href="/admin/projects" className="text-sm font-semibold text-orange-dark hover:underline">View all projects</Link>}>
+        <Table rows={arr(projects.data).slice(0, 8)} empty="No projects yet." art="tv-empty-projects" cols={[{ head: "Project", cell: (r) => <Link href={`/admin/projects/${r.id}`} className="font-bold hover:text-orange">{r.name}</Link> }, { head: "Owner", cell: (r) => r.owner_name || "-" }, { head: "Status", cell: (r) => <Badge>{r.status || "active"}</Badge> }, { head: "Progress", cell: (r) => <Bar value={Number(r.progress || 0)} /> }, { head: "", cell: (r) => <ViewLink href={`/admin/projects/${r.id}`} label="View details" /> }]} />
       </Panel>
     </Page>
   );

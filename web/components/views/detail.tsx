@@ -112,7 +112,7 @@ export function ProjectDetail() {
           <div><p className="text-xs text-muted">Dates</p><b>{when(p.start_date) || "-"} to {when(p.end_date) || "-"}</b></div>
           <div><p className="text-xs text-muted">Schedule</p><b className={late ? "text-red-700" : ""}>{d.daysLeft == null ? "-" : late ? `${Math.abs(d.daysLeft)} days overdue` : `${d.daysLeft} days left`}</b></div>
         </div>
-        <div className="mt-4"><p className="mb-1 text-xs text-muted">Overall progress</p><Bar value={Number(p.progress || 0)} /></div>
+        <div className="mt-4"><p className="mb-1 text-xs text-muted">Overall progress, calculated from {m.total} tasks weighted by their estimated hours</p><Bar value={Number(p.progress || 0)} /></div>
       </Panel>
       <Strip items={[["Tasks", m.total], ["Completed", `${m.completionRate}%`], ["Overdue", m.overdue], ["Hours", hours(m)]]} />
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">

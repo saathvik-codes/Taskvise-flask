@@ -67,6 +67,13 @@ def _check_body():
         value = body.get(key)
         if value and not org_has_project(value):
             return _deny(403, 'That project is not in your organisation')
+    task_ref = body.get('task_id')
+    if task_ref:
+        task = find_by_id(TASKS_CSV, task_ref)
+        if not task or not org_has_task(task):
+            return _deny(404, 'Not found')
+        if session.get('role') == 'employee' and str(task.get('assignee_id', '')).strip() != str(session.get('user_id', '')).strip():
+            return _deny(403, 'That task is not yours')
     members = body.get('teamMembers') or body.get('team_members') or []
     if isinstance(members, str):
         members = [m for m in members.split(',') if m.strip()]
