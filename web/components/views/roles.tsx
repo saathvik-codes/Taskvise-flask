@@ -7,6 +7,7 @@ import { apiBase } from "@/lib/nav";
 import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, ViewLink, useApi } from "@/components/kit";
 import { Confirm } from "@/components/Modal";
 import { Bars, Donut, HBars } from "@/components/charts";
+import { LeaveSnapshot } from "./leave";
 import { useRole } from "./common";
 
 const arr = (x: any): any[] => (Array.isArray(x) ? x : []);
@@ -24,6 +25,7 @@ export function EmployeeOverview() {
   return (
     <Page title={`Hello, ${user!.name.split(" ")[0]}`} subtitle="Here is where your work stands today.">
       <Strip items={[["Total tasks", s.totalTasks], ["Completed", s.completedTasks], ["Completion", `${s.completionRate ?? 0}%`], ["Active projects", s.activeProjects]]} />
+      <LeaveSnapshot />
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Up next" pad={false}>
           <Table rows={tasks} empty="No open tasks." art="tv-empty-tasks" cols={[{ head: "Task", cell: (r) => <b>{r.title}</b> }, { head: "Due", cell: (r) => <span className="text-muted">{when(r.due_date)}</span> }, { head: "Priority", cell: (r) => <Badge>{r.priority}</Badge> }]} />
@@ -138,6 +140,7 @@ export function LeadOverview() {
   return (
     <Page title={s.teamName || "Overview"} subtitle={[s.teamFocus, s.managerName && `Manager: ${s.managerName}`].filter(Boolean).join(" · ")}>
       <Strip items={[["Team size", s.teamSize], ["Active projects", s.activeProjects], ["Completed tasks", s.completedTasks], ["Overdue", s.overdueTasks]]} />
+      <LeaveSnapshot />
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Teams" pad={false}>
           <Table rows={arr(s.teamSummaries)} empty="No team data yet." art="tv-empty-employees" cols={[{ head: "Team", cell: (r) => <b>{r.team_name || r.department || r.id}</b> }, { head: "Focus", cell: (r) => <span className="text-muted">{r.focus_area}</span> }]} />

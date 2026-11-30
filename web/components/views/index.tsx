@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
-import { LeaveView, NotificationsView, ProfileView } from "./common";
+import { NotificationsView, ProfileView } from "./common";
+import { LeaveView } from "./leave";
 import { AdminAnalytics, AdminSkillGap, NotesView, PaymentsView, SkillsView, TeamView, WorkloadBalancer } from "./extra";
 import { ProjectsView } from "./projects";
 import { AdminDashboard, AdminSettings, EmployeeOverview, EmployeeReports, EmployeeSettings, LeadOverview, LeadReports, WorkloadView } from "./roles";
@@ -12,8 +13,8 @@ const lead = {
 
 export const VIEWS: Record<string, Record<string, ComponentType>> = {
   employee: { overview: EmployeeOverview, tasks: TasksView, projects: ProjectsView, workload: WorkloadView, leave: LeaveView, reports: EmployeeReports, notifications: NotificationsView, profile: ProfileView, settings: EmployeeSettings },
-  admin: { dashboard: AdminDashboard, employees: TeamView, projects: ProjectsView, tasks: TasksView, workload: WorkloadBalancer, analytics: AdminAnalytics, skills: AdminSkillGap, profile: ProfileView, settings: AdminSettings },
+  admin: { dashboard: AdminDashboard, employees: TeamView, projects: ProjectsView, tasks: TasksView, leave: LeaveView, workload: WorkloadBalancer, analytics: AdminAnalytics, skills: AdminSkillGap, profile: ProfileView, settings: AdminSettings },
   manager: { ...lead, leave: LeaveView, payments: PaymentsView, notes: NotesView },
   hr: { ...lead, leave: LeaveView, payments: PaymentsView, notes: NotesView },
-  teamlead: { ...lead, notes: NotesView },
+  teamlead: { ...lead, leave: LeaveView, notes: NotesView },
 };

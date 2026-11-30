@@ -964,7 +964,7 @@ PROJECT_FIELDNAMES = ['id','name','description','owner_id','start_date','end_dat
 PROJECT_MEMBER_FIELDNAMES = ['id','project_id','employee_id']
 
 
-LEAVE_FIELDNAMES = ['id', 'employee_id', 'start_date', 'end_date', 'reason', 'type', 'status', 'applied_at']
+LEAVE_FIELDNAMES = ['id', 'employee_id', 'start_date', 'end_date', 'reason', 'type', 'status', 'applied_at', 'approver_id', 'decided_by', 'decided_at', 'decision_note']
 
 
 NOTIFICATION_FIELDNAMES = ['id', 'user_id', 'title', 'message', 'type', 'is_read', 'created_at']
