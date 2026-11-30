@@ -9,5 +9,6 @@ from .features import manager_api  # noqa: F401
 from .features import teamlead_api  # noqa: F401
 from .features import admin_api  # noqa: F401
 from .features import notes_api  # noqa: F401
+from .features import insights_api  # noqa: F401
 
 __all__ = ['app']

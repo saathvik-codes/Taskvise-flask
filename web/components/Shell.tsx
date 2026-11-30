@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, Bell, Calendar, CheckSquare, Folder, LayoutGrid, LogOut, Menu, Scale, Settings, User, Users, X } from "lucide-react";
+import { BarChart3, Bell, Calendar, CheckSquare, Folder, LayoutGrid, LogOut, Menu, Scale, Settings, StickyNote, Target, User, Users, Wallet, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { NAV, ROLE_LABEL } from "@/lib/nav";
 import type { Role } from "@/lib/api";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  layout: LayoutGrid, check: CheckSquare, folder: Folder, scale: Scale, calendar: Calendar, chart: BarChart3, bell: Bell, user: User, cog: Settings, users: Users,
+  layout: LayoutGrid, check: CheckSquare, folder: Folder, scale: Scale, calendar: Calendar, chart: BarChart3, bell: Bell, user: User, cog: Settings, users: Users, target: Target, wallet: Wallet, note: StickyNote,
 };
 
 export default function Shell({ role, children }: { role: Role; children: React.ReactNode }) {

@@ -4,6 +4,7 @@ import { api, when } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { apiBase } from "@/lib/nav";
 import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, useApi } from "@/components/kit";
+import { Confirm } from "@/components/Modal";
 import { useRole } from "./common";
 
 const arr = (x: any): any[] => (Array.isArray(x) ? x : []);
@@ -65,7 +66,7 @@ export function WorkloadView() {
         </Panel>
       </div>
       <Panel title="Your requests" pad={false}>
-        <Table rows={requests} empty="No help requests yet." art="tv-empty-help" cols={[{ head: "Message", cell: (r) => r.message }, { head: "Urgency", cell: (r) => <Badge>{r.urgency || "medium"}</Badge> }, { head: "Status", cell: (r) => <Badge>{r.status || "pending"}</Badge> }, { head: "Sent", cell: (r) => <span className="text-muted">{when(r.created_at)}</span> }]} />
+        <Table rows={requests} empty="No help requests yet." art="tv-empty-help" cols={[{ head: "Message", cell: (r) => r.message }, { head: "Urgency", cell: (r) => <Badge>{r.urgency || "medium"}</Badge> }, { head: "Status", cell: (r) => <Badge>{r.status || "pending"}</Badge> }, { head: "Sent", cell: (r) => <span className="text-muted">{when(r.created_at)}</span> }, { head: "", cell: (r) => <button className="dx-btn dx-danger min-h-8" onClick={async () => { await api(`/api/employee/help-request/${r.id}`, { method: "DELETE" }); help.reload(); }}>Delete</button> }]} />
       </Panel>
     </Page>
   );
@@ -89,6 +90,7 @@ export function EmployeeReports() {
 export function EmployeeSettings() {
   const { data, loading, reload } = useApi<any>("/api/employee/settings");
   const [msg, setMsg] = useState("");
+  const [ask, setAsk] = useState(false);
   if (loading) return <Loading />;
   const s = data?.settings || {};
   const toggles: [string, string][] = [["emailNotifications", "Email notifications"], ["pushNotifications", "Push notifications"], ["taskReminders", "Task reminders"], ["deadlineAlerts", "Deadline alerts"]];
@@ -107,6 +109,14 @@ export function EmployeeSettings() {
           <Field label="Time zone"><input className="dx-input" defaultValue={s.timezone || ""} onBlur={(e) => save({ timezone: e.target.value })} placeholder="Asia/Kolkata" /></Field>
         </div>
       </Panel>
+      <Panel title="Your data">
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="dx-btn dx-ghost" onClick={async () => { const r = await fetch("/api/employee/data/export", { credentials: "same-origin" }); const blob = await r.blob(); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "my-taskvise-data.json"; a.click(); URL.revokeObjectURL(a.href); }}>Download my data</button>
+          <button className="dx-btn dx-danger" onClick={() => setAsk(true)}>Request account deletion</button>
+        </div>
+        <p className="mt-2 text-xs text-muted">A deletion request goes to your administrator, who removes the account.</p>
+      </Panel>
+      <Confirm open={ask} title="Request account deletion" text="Your administrator will be asked to delete your account and its data. You can keep working until they do." action="Send request" onClose={() => setAsk(false)} onConfirm={async () => { try { await api("/api/employee/account/delete-request", { body: {} }); setMsg("Request sent."); } catch (e) { setMsg(e instanceof Error ? e.message : "Could not send the request"); } }} />
       {msg && <Msg ok>{msg}</Msg>}
     </Page>
   );

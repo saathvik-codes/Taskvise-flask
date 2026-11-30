@@ -24,7 +24,7 @@ export function NotificationsView() {
             return (
               <li key={n.id} className={`flex items-start justify-between gap-3 px-4 py-3 ${unread ? "bg-orange-soft/40" : ""}`}>
                 <div className="min-w-0"><p className="text-sm font-semibold">{n.title}</p><p className="text-sm text-muted">{n.message}</p><p className="mt-0.5 text-xs text-muted">{when(n.created_at)}</p></div>
-                {unread && <button className="dx-btn dx-ghost flex-none" onClick={() => mark(n.id)}>Mark read</button>}
+                <span className="flex flex-none gap-1.5">{unread && <button className="dx-btn dx-ghost" onClick={() => mark(n.id)}>Mark read</button>}{role === "employee" && <button className="dx-btn dx-danger" onClick={async () => { await api(`/api/employee/notifications/${n.id}`, { method: "DELETE" }); reload(); }}>Delete</button>}</span>
               </li>
             );
           })}</ul>
@@ -41,6 +41,7 @@ export function ProfileView() {
   const [pw, setPw] = useState({ current_password: "", new_password: "" });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pmsg, setPmsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [amsg, setAmsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (loading) return <Loading />;
   const e = data?.employee || data || {};
   const form = f ?? { name: e.name || user!.name, phone: e.phone || "", location: e.location || "", position: e.position || "", skills: String(e.skills || "") };
@@ -49,6 +50,13 @@ export function ProfileView() {
   async function save(ev: React.FormEvent) {
     ev.preventDefault(); setMsg(null);
     try { await api("/api/employee/profile/update", { body: form }); setMsg({ ok: true, text: "Profile saved." }); await refresh(); reload(); } catch (err) { setMsg({ ok: false, text: err instanceof Error ? err.message : "Could not save" }); }
+  }
+  async function avatar(file: File | null) {
+    if (!file) return;
+    const body = new FormData(); body.set("avatar", file);
+    const res = await fetch("/api/employee/profile/avatar", { method: "POST", body, credentials: "same-origin" });
+    const out = await res.json().catch(() => ({}));
+    setAmsg({ ok: res.ok, text: res.ok ? "Photo updated." : out.error || "Upload failed" }); if (res.ok) reload();
   }
   async function changePw(ev: React.FormEvent) {
     ev.preventDefault(); setPmsg(null);
@@ -70,6 +78,12 @@ export function ProfileView() {
             <button className="dx-btn dx-primary justify-self-start">Save changes</button>
           </form>
         </Panel>
+        <Panel title="Profile photo">
+          <div className="flex items-center gap-4">
+            {e.avatar_url ? <img src={`/static/${String(e.avatar_url).replace(/^\/?static\//, "")}`} alt="" className="size-16 rounded-xl object-cover" onError={(ev) => { (ev.target as HTMLImageElement).style.display = "none"; }} /> : <Avatar name={form.name} />}
+            <div className="grid gap-2"><input className="dx-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a photo" onChange={(ev) => avatar(ev.target.files?.[0] || null)} />{amsg && <Msg ok={amsg.ok}>{amsg.text}</Msg>}</div>
+          </div>
+        </Panel>
         <Panel title="Change password">
           <form onSubmit={changePw} className="grid gap-3">
             <Field label="Current password"><input className="dx-input" type="password" autoComplete="current-password" required value={pw.current_password} onChange={(x) => setPw({ ...pw, current_password: x.target.value })} /></Field>
@@ -79,121 +93,6 @@ export function ProfileView() {
           </form>
         </Panel>
       </div>
-    </Page>
-  );
-}
-
-const norm = (p: any) => ({
-  id: p.id, name: p.name, status: p.status || "active", progress: Number(p.progress || 0), start: p.startDate || p.start_date, end: p.endDate || p.end_date || p.deadline,
-  owner: p.owner_name || p.team_name || "",
-});
-export function ProjectsView() {
-  const role = useRole(); const base = apiBase(role);
-  const { data, loading, error } = useApi<any[]>(`/api/${base}/projects`);
-  if (loading) return <Loading />;
-  const rows = (Array.isArray(data) ? data : []).map(norm);
-  return (
-    <Page title="Projects" subtitle={`${rows.length} projects`}>
-      {error && <Msg>{error}</Msg>}
-      <Panel pad={false}>
-        <Table rows={rows} empty="No projects yet." art="tv-empty-projects" cols={[
-          { head: "Project", cell: (r) => <span className="font-semibold">{r.name}</span> },
-          { head: "Status", cell: (r) => <Badge>{r.status}</Badge> },
-          { head: "Progress", cell: (r) => <Bar value={r.progress} /> },
-          { head: "Owner", cell: (r) => r.owner || "-" },
-          { head: "Dates", cell: (r) => <span className="whitespace-nowrap text-muted">{when(r.start)} to {when(r.end)}</span> },
-        ]} />
-      </Panel>
-    </Page>
-  );
-}
-
-export function TeamView() {
-  const role = useRole(); const base = apiBase(role);
-  const { data, loading, error } = useApi<any[]>(`/api/${base}/employees`);
-  if (loading) return <Loading />;
-  const rows = Array.isArray(data) ? data : [];
-  return (
-    <Page title={role === "hr" ? "People" : "Team"} subtitle={`${rows.length} people`}>
-      {error && <Msg>{error}</Msg>}
-      <Panel pad={false}>
-        <Table rows={rows} empty="No people to show." art="tv-empty-employees" cols={[
-          { head: "Name", cell: (r) => <span className="flex items-center gap-2"><Avatar name={r.name} /><span><b className="block text-sm">{r.name}</b><span className="text-xs text-muted">{r.email}</span></span></span> },
-          { head: "Department", cell: (r) => r.department },
-          { head: "Role", cell: (r) => r.position || "-" },
-          { head: "Done", cell: (r) => r.completedTasks ?? "-" },
-          { head: "Completion", cell: (r) => (r.completionRate != null ? <Bar value={Number(r.completionRate)} /> : "-") },
-        ]} />
-      </Panel>
-    </Page>
-  );
-}
-
-export function TasksView() {
-  const role = useRole(); const base = apiBase(role);
-  const canAssign = role !== "employee";
-  const { data, loading, error, reload } = useApi<any[]>(`/api/${base}/tasks`);
-  const people = useApi<any[]>(canAssign && role !== "admin" ? `/api/${base}/employees` : role === "admin" ? "/api/admin/employees" : null);
-  const projects = useApi<any[]>(canAssign ? `/api/${base}/projects` : null);
-  const [open, setOpen] = useState(false);
-  const [f, setF] = useState({ title: "", description: "", assignee_id: "", project_id: "", priority: "medium", due_date: "" });
-  const [msg, setMsg] = useState("");
-  const [filter, setFilter] = useState("all");
-  if (loading) return <Loading />;
-  const all = Array.isArray(data) ? data : [];
-  const rows = filter === "all" ? all : all.filter((t) => String(t.status).toLowerCase() === filter);
-  const assignPath = role === "admin" ? "/api/admin/tasks" : `/api/${base}/tasks/assign`;
-
-  async function create(ev: React.FormEvent) {
-    ev.preventDefault(); setMsg("");
-    try { await api(assignPath, { body: f }); setOpen(false); setF({ title: "", description: "", assignee_id: "", project_id: "", priority: "medium", due_date: "" }); reload(); } catch (err) { setMsg(err instanceof Error ? err.message : "Could not create the task"); }
-  }
-  async function setStatus(id: string, status: string) {
-    if (role === "employee") await api("/api/employee/tasks/update-status", { body: { id, status } });
-    else await api(role === "admin" ? `/api/admin/tasks/${id}` : `/api/${base}/tasks/${id}`, { method: "PUT", body: { status } });
-    reload();
-  }
-  async function remove(id: string) {
-    if (!confirm("Delete this task?")) return;
-    await api(role === "admin" ? `/api/admin/tasks/${id}` : `/api/${base}/tasks/${id}`, { method: "DELETE" }); reload();
-  }
-
-  return (
-    <Page title={role === "employee" ? "My tasks" : "Tasks"} subtitle={`${all.length} tasks`}
-      actions={<>
-        <select className="dx-input w-auto" aria-label="Filter by status" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All</option><option value="todo">To do</option><option value="in-progress">In progress</option><option value="done">Done</option>
-        </select>
-        {canAssign && <button className="dx-btn dx-primary" onClick={() => setOpen((o) => !o)}>{open ? "Close" : "Assign a task"}</button>}
-      </>}>
-      {error && <Msg>{error}</Msg>}
-      {open && (
-        <Panel title="New task">
-          <form onSubmit={create} className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2"><Field label="Title"><input className="dx-input" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field></div>
-            <div className="sm:col-span-2"><Field label="Description"><textarea className="dx-input" rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field></div>
-            <Field label="Assign to"><select className="dx-input" required value={f.assignee_id} onChange={(e) => setF({ ...f, assignee_id: e.target.value })}><option value="">Choose a person</option>{(people.data || []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-            <Field label="Project"><select className="dx-input" value={f.project_id} onChange={(e) => setF({ ...f, project_id: e.target.value })}><option value="">No project</option>{(projects.data || []).map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-            <Field label="Priority"><select className="dx-input" value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}><option>low</option><option>medium</option><option>high</option></select></Field>
-            <Field label="Due date"><input className="dx-input" type="date" value={f.due_date} onChange={(e) => setF({ ...f, due_date: e.target.value })} /></Field>
-            {msg && <div className="sm:col-span-2"><Msg>{msg}</Msg></div>}
-            <div className="sm:col-span-2"><button className="dx-btn dx-primary">Create task</button></div>
-          </form>
-        </Panel>
-      )}
-      <Panel pad={false}>
-        <Table rows={rows} empty="No tasks here." art="tv-empty-tasks" cols={[
-          { head: "Task", cell: (t) => <span className="font-semibold">{t.title}</span> },
-          ...(canAssign ? [{ head: "Assignee", cell: (t: any) => t.assignee_name || t.assignee_id || "-" }] : []),
-          { head: "Priority", cell: (t) => <Badge>{t.priority || "medium"}</Badge> },
-          { head: "Due", cell: (t) => <span className="whitespace-nowrap text-muted">{when(t.due_date)}</span> },
-          { head: "Status", cell: (t) => (
-            <select className="dx-input min-h-8 w-auto py-0.5 text-xs" aria-label={`Status of ${t.title}`} value={String(t.status).toLowerCase()} onChange={(e) => setStatus(t.id, e.target.value)}>
-              <option value="todo">To do</option><option value="in-progress">In progress</option><option value="done">Done</option>
-            </select>) },
-          ...(role !== "employee" ? [{ head: "", cell: (t: any) => <button className="dx-btn dx-danger min-h-8" onClick={() => remove(t.id)}>Delete</button> }] : []),
-        ]} />
-      </Panel>
     </Page>
   );
 }
