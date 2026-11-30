@@ -7,7 +7,7 @@ import "./globals.css";
 const head = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-head", weight: ["600", "700"] });
 const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
 
-export const viewport: Viewport = { colorScheme: "light", themeColor: "#ffffff" };
+export const viewport: Viewport = { colorScheme: "only light", themeColor: "#ffffff" };
 
 export const metadata: Metadata = {
   title: { default: "TaskVise - Tasks, projects and workload for your whole team", template: "%s | TaskVise" },

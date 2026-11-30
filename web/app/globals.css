@@ -35,7 +35,7 @@ input[type="file"].dx-input { padding: 0.35rem 0.5rem; min-height: 2.75rem; line
 input[type="file"].dx-input::file-selector-button { margin-right: 0.75rem; min-height: 2rem; padding: 0 0.85rem; border: 1px solid #cfcdc6; border-radius: 8px; background: #faf9f6; font: inherit; font-weight: 600; color: var(--color-ink); cursor: pointer; }
 input[type="file"].dx-input::file-selector-button:hover { border-color: #b9b6ad; }
 
-:root { color-scheme: light; }
+:root { color-scheme: only light; }
 html, body { background-color: var(--color-paper); color: var(--color-ink); }
 
 html, body { overflow-x: hidden; }
