@@ -7,6 +7,7 @@ from ..core import (
     ensure_notes_csv,
     jsonify,
     login_required,
+    org_has_employee,
     read_csv,
     request,
     session,
@@ -19,7 +20,7 @@ from ..core import (
 @login_required
 def api_notes_list():
     ensure_notes_csv()
-    rows = read_csv(NOTES_CSV)
+    rows = [n for n in read_csv(NOTES_CSV) if not n.get('author_id') or org_has_employee(n.get('author_id'))]
     return jsonify(rows)
 
 

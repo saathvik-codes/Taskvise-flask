@@ -1,5 +1,6 @@
 """TaskVise backend. `core` owns the app, config and storage; `features/*` register the routes."""
 from .core import app
+from .features import org_guard  # noqa: F401  (registered first so it runs before every handler)
 from .features import system  # noqa: F401
 from .features import auth  # noqa: F401
 from .features import pages  # noqa: F401

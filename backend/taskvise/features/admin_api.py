@@ -1,6 +1,7 @@
 """Admin JSON API and the platform-admin hand-off."""
 from ..core import app
 from ..core import (
+    org_company_name,
     ADMIN_DATA_DIR,
     Counter,
     EMP_CSV,
@@ -105,7 +106,7 @@ def api_admin_employees():
             'email': data['email'].strip().lower(),
             'position': data['position'].strip(),
             'department': data['department'].strip(),
-            'company': str(data.get('company') or get_default_company_name()).strip(),
+            'company': (org_company_name() or str(data.get('company') or get_default_company_name())).strip(),
             'join_date': now,
             'phone': data.get('phone','').strip(),
             'skills': data.get('skills','').strip(),
@@ -362,7 +363,7 @@ def api_admin_projects():
         'end_date': deadline,
         'status': normalize_project_status(data.get('status', 'planning')),
         'team_members': ','.join(team_members),
-        'company': str(data.get('company') or get_default_company_name()).strip(),
+        'company': (org_company_name() or str(data.get('company') or get_default_company_name())).strip(),
         'progress': str(max(0, min(100, int(data.get('progress', 0) or 0)))),
     }
     append_csv(PROJECTS_CSV, row, PROJECT_FIELDNAMES)
@@ -407,7 +408,7 @@ def api_admin_project_detail(project_id):
     if 'owner_id' in data:
         updates['owner_id'] = str(data.get('owner_id', '') or '').strip()
     if 'company' in data:
-        updates['company'] = str(data.get('company') or get_default_company_name()).strip()
+        updates['company'] = (org_company_name() or str(data.get('company') or get_default_company_name())).strip()
     team_members = None
     if 'teamMembers' in data or 'team_members' in data:
         team_members = _normalize_list_strings(data.get('teamMembers', data.get('team_members', [])) or [])
