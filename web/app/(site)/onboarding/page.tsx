@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, roleHome, type User } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import CompanyStep, { companyReady, emptyCompany, type CompanyChoice } from "@/components/CompanyStep";
 import "../auth.css";
 
 const DESIGNATIONS = ["Software Engineer", "Senior Software Engineer", "Lead Developer", "Frontend Developer", "Backend Developer", "Full Stack Developer", "DevOps Engineer", "UI/UX Designer", "Product Manager", "Project Manager", "Technical Architect", "Quality Assurance", "Business Analyst", "Data Analyst", "Marketing Specialist", "Sales Representative", "HR Specialist", "Operations Manager", "Finance Manager"];
@@ -18,6 +19,7 @@ export default function Onboarding() {
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [co, setCo] = useState<CompanyChoice>(emptyCompany);
 
   useEffect(() => {
     api<{ profile: { email: string; name: string } }>("/api/auth/google-profile").then((r) => setProfile(r.profile)).catch(() => router.replace("/login"));
@@ -27,11 +29,12 @@ export default function Onboarding() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!companyReady(co)) { setError(co.mode === "join" ? "Check the company and code, then choose who you report to." : "Enter your company name."); return; }
     const all = draft.trim() ? [...skills, draft.trim()] : skills;
     if (!all.length) { setError("Add at least one skill."); return; }
     setBusy(true); setError("");
     try {
-      const r = await api<{ user: User }>("/api/auth/google-onboarding", { body: { ...f, skills: all } });
+      const r = await api<{ user: User }>("/api/auth/google-onboarding", { body: { ...f, skills: all, ...co } });
       await refresh(); router.replace(roleHome[r.user.role]);
     } catch (err) { setError(err instanceof Error ? err.message : "Could not finish setup"); setBusy(false); }
   }
@@ -47,6 +50,7 @@ export default function Onboarding() {
           <p className="lede">Signed in as {profile.email}. Tell us where you work and what you are good at.</p>
           {error && <div className="alert" role="alert">{error}</div>}
           <form onSubmit={submit}>
+            <CompanyStep value={co} onChange={setCo} onError={setError} />
             <label className="field"><span>Phone (optional)</span><input type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
             <label className="field"><span>Designation</span><select required value={f.designation} onChange={(e) => setF({ ...f, designation: e.target.value })}><option value="">Select designation</option>{DESIGNATIONS.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label className="field"><span>Department</span><select required value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}><option value="">Select department</option>{DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}</select></label>

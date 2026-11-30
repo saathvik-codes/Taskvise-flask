@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api, when } from "@/lib/api";
 import { apiBase } from "@/lib/nav";
@@ -60,6 +61,7 @@ export function ProjectsView() {
         {detail && (
           <div className="grid gap-4 text-sm">
             <p className="text-slate">{detail.description || "No description yet."}</p>
+            <Link className="dx-btn dx-primary w-fit" href={`/${role}/projects/${detail.id}`}>Open tasks, team and progress</Link>
             <dl className="grid grid-cols-2 gap-3">
               <div><dt className="text-xs text-muted">Status</dt><dd><Badge>{String(detail.status || "active")}</Badge></dd></div>
               <div><dt className="text-xs text-muted">Owner</dt><dd className="font-semibold">{detail.owner_name || "-"}</dd></div>

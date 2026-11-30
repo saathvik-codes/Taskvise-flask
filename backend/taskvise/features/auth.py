@@ -410,37 +410,6 @@ def api_auth_google_profile():
     return jsonify({'profile': {'email': profile.get('email', ''), 'name': profile.get('full_name', ''), 'picture': profile.get('picture', '')}})
 
 
-@app.route('/api/auth/google-onboarding', methods=['POST'])
-def api_auth_google_onboarding():
-    profile = session.get('google_profile')
-    if not profile:
-        return jsonify({'error': 'Your Google sign-in expired. Please start again.'}), 400
-    data = request.get_json(silent=True) or {}
-    designation = str(data.get('designation') or '').strip()
-    department = str(data.get('department') or '').strip()
-    phone = str(data.get('phone') or '').strip()
-    skills = data.get('skills') or ''
-    if isinstance(skills, list):
-        skills = ', '.join(str(x).strip() for x in skills if str(x).strip())
-    if not (designation and department and str(skills).strip()):
-        return jsonify({'error': 'Designation, department and at least one skill are required'}), 400
-    users = read_csv(USERS_CSV)
-    email = profile.get('email', '')
-    if any(str(u.get('username', '')).strip().lower() == email for u in users):
-        session.pop('google_profile', None)
-        return jsonify({'error': 'An account with this email already exists. Sign in instead.'}), 409
-    new_id = get_next_workforce_id(users, read_csv(EMP_CSV))
-    now_text = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    user_row = {'id': new_id, 'username': email, 'password_hash': generate_password_hash(generate_secure_password()), 'full_name': profile.get('full_name', ''),
-                'role': 'employee', 'created_at': now_text, 'is_active': 'true'}
-    employee_row = {'id': new_id, 'name': profile.get('full_name', ''), 'email': email, 'position': designation, 'department': department,
-                    'company': get_default_company_name(), 'join_date': now_text, 'phone': phone, 'skills': skills, 'location': '', 'last_login': now_text,
-                    'password_last_changed': now_text, 'avatar_url': profile.get('picture', ''), 'status': 'active', 'productivity': '80'}
-    persist_workforce_profile(user_row, employee_row)
-    session.pop('google_profile', None)
-    _start_user_session(user_row)
-    return jsonify({'user': _session_user_payload()})
-
 
 @app.before_request
 def send_pages_to_web_app():
@@ -479,36 +448,6 @@ def api_auth_logout():
     session.clear()
     return jsonify({'ok': True})
 
-
-@app.route('/api/auth/signup', methods=['POST'])
-def api_auth_signup():
-    data = request.get_json(silent=True) or {}
-    required = ['fullName', 'email', 'phone', 'designation', 'department']
-    if not all(str(data.get(k) or '').strip() for k in required):
-        return jsonify({'error': 'Please fill in every field'}), 400
-    email = str(data['email']).strip().lower()
-    users = read_csv(USERS_CSV)
-    if any(str(u.get('username', '')).lower() == email for u in users):
-        return jsonify({'error': 'An account with this email already exists'}), 409
-    skills = data.get('skills') or ''
-    if isinstance(skills, list):
-        skills = ', '.join(str(x).strip() for x in skills if str(x).strip())
-    # Public sign-up always creates an employee; managers, HR and admins are promoted by an admin.
-    user_id = get_next_workforce_id(users, read_csv(EMP_CSV))
-    password = generate_secure_password()
-    now_text = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    full_name = str(data['fullName']).strip()
-    user_row = {'id': user_id, 'username': email, 'password_hash': generate_password_hash(password), 'full_name': full_name,
-                'role': 'employee', 'created_at': now_text, 'is_active': 'true'}
-    employee_row = {'id': user_id, 'name': full_name, 'email': email, 'position': str(data['designation']).strip(),
-                    'department': str(data['department']).strip(), 'company': get_default_company_name(), 'join_date': now_text,
-                    'phone': str(data['phone']).strip(), 'skills': skills, 'location': '', 'last_login': '',
-                    'password_last_changed': now_text, 'avatar_url': '', 'status': 'active', 'productivity': '76'}
-    try:
-        persist_workforce_profile(user_row, employee_row)
-    except Exception as exc:
-        return jsonify({'error': f'Could not save the account: {exc}'}), 500
-    return jsonify({'credentials': {'employeeId': user_id, 'name': full_name, 'username': email, 'password': password, 'role': 'employee'}}), 201
 
 
 @app.route('/logout')

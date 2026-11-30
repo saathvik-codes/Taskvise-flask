@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api, money, when } from "@/lib/api";
 import { apiBase } from "@/lib/nav";
@@ -56,6 +57,7 @@ export function TeamView() {
               <div><dt className="text-xs text-muted">Location</dt><dd>{detail.location || "-"}</dd></div>
               <div><dt className="text-xs text-muted">Joined</dt><dd>{when(detail.join_date) || "-"}</dd></div>
             </dl>
+            <Link className="dx-btn dx-primary w-fit" href={`/${role}/people/${detail.id}`}>Open full profile and performance</Link>
             <div><dt className="text-xs text-muted">Skills</dt><dd className="mt-1 flex flex-wrap gap-1.5">{String(detail.skills || "").split(",").map((s) => s.trim()).filter(Boolean).map((s) => <span key={s} className="rounded-md bg-orange-soft px-2 py-0.5 text-xs font-semibold text-orange-dark">{s}</span>)}{!detail.skills && <span className="text-muted">None listed</span>}</dd></div>
           </div>
         )}

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { api, when } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -214,7 +215,7 @@ export function AdminEmployees() {
       )}
       <Panel pad={false}>
         <Table rows={rows} empty="No one matches." art="tv-empty-employees" cols={[
-          { head: "Name", cell: (r) => <span className="flex items-center gap-2"><Avatar name={r.name} /><span><b className="block text-sm">{r.name}</b><span className="text-xs text-muted">{r.email}</span></span></span> },
+          { head: "Name", cell: (r) => <Link href={`/admin/people/${r.id}`} className="flex items-center gap-2"><Avatar name={r.name} /><span><b className="block text-sm hover:text-orange">{r.name}</b><span className="text-xs text-muted">{r.email}</span></span></Link> },
           { head: "ID", cell: (r) => <span className="text-muted">{r.id}</span> }, { head: "Department", cell: (r) => r.department }, { head: "Role", cell: (r) => r.position || "-" },
           { head: "Joined", cell: (r) => <span className="whitespace-nowrap text-muted">{when(r.join_date)}</span> },
           { head: "", cell: (r) => <button className="dx-btn dx-danger min-h-8" onClick={() => remove(r.id, r.name)}>Remove</button> },
@@ -226,6 +227,7 @@ export function AdminEmployees() {
 
 export function AdminSettings() {
   const { data, loading, reload } = useApi<any>("/api/admin/settings");
+  const company = useApi<any>("/api/admin/company");
   const [msg, setMsg] = useState("");
   if (loading) return <Loading />;
   const s = data || {};
@@ -234,6 +236,16 @@ export function AdminSettings() {
   async function save(patch: Record<string, unknown>) { try { await api("/api/admin/settings", { method: "PUT", body: patch }); setMsg("Saved."); reload(); } catch (e) { setMsg(e instanceof Error ? e.message : "Could not save"); } }
   return (
     <Page title="Settings" subtitle="Organisation-wide preferences.">
+      <Panel title="Your company">
+        <p className="text-sm text-slate"><b>{company.data?.name || "-"}</b> · {company.data?.people ?? 0} people</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">Join code</span>
+          <code className="rounded-lg border border-line bg-[#faf9f6] px-3 py-1.5 font-mono text-base font-bold tracking-widest">{company.data?.joinCode || "..."}</code>
+          <button className="dx-btn dx-ghost" onClick={() => navigator.clipboard.writeText(company.data?.joinCode || "")}>Copy</button>
+          <button className="dx-btn dx-ghost" onClick={async () => { await api("/api/admin/company/regenerate-code", { body: {} }); company.reload(); }}>New code</button>
+        </div>
+        <p className="mt-2 text-xs text-muted">New people enter this code (and the company name) when they sign up, then choose who they report to. A new code stops the old one working.</p>
+      </Panel>
       <Panel title="Organisation"><Field label="Company name"><input className="dx-input max-w-sm" defaultValue={s.company_name || ""} onBlur={(e) => save({ company_name: e.target.value })} /></Field></Panel>
       <Panel title="Notifications"><ul className="divide-y divide-line">{flags.map(([k, l]) => <li key={k} className="flex items-center justify-between py-2.5 text-sm"><span>{l}</span><input type="checkbox" className="size-4 accent-[#ea580c]" aria-label={l} checked={isOn(s[k])} onChange={(e) => save({ [k]: String(e.target.checked) })} /></li>)}</ul></Panel>
       {msg && <Msg ok>{msg}</Msg>}
