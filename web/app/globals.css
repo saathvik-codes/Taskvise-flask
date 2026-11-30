@@ -23,11 +23,11 @@ body { background: var(--color-paper); color: var(--color-ink); font-family: var
   .dx-primary { @apply bg-orange text-white hover:bg-orange-dark; }
   .dx-ghost { @apply border-[#cfcdc6] bg-white text-ink hover:border-[#b9b6ad]; }
   .dx-danger { @apply border-red-200 bg-white text-red-700 hover:bg-red-50; }
-  .dx-card { @apply rounded-xl border border-line bg-white; }
+  .dx-card { @apply rounded-xl border border-line/80 bg-white shadow-[0_1px_2px_rgba(30,41,59,0.04)]; }
   .dx-input { @apply min-h-10 w-full rounded-lg border border-[#cfcdc6] bg-white px-3 text-sm placeholder:text-[#9aa3b0] focus:border-orange focus:outline-none focus:ring-2 focus:ring-orange/20; }
   textarea.dx-input { @apply py-2; }
   .dx-label { @apply mb-1 block text-xs font-semibold text-slate; }
-  .dx-th { @apply whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted; }
+  .dx-th { @apply px-3 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted; }
   .dx-td { @apply px-3 py-2.5 align-middle text-sm; }
 }
 
@@ -37,3 +37,5 @@ input[type="file"].dx-input::file-selector-button:hover { border-color: #b9b6ad;
 
 :root { color-scheme: light; }
 html, body { background-color: var(--color-paper); color: var(--color-ink); }
+
+html, body { overflow-x: hidden; }

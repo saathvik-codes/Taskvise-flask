@@ -30,9 +30,9 @@ export function Page({ title, subtitle, actions, children }: { title: string; su
 
 export function Strip({ items }: { items: [string, string | number | undefined][] }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line md:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
       {items.map(([l, v]) => (
-        <div key={l} className="bg-white px-4 py-3.5"><dt className="text-xs font-medium text-muted">{l}</dt><dd className="mt-1 font-[family-name:var(--font-head)] text-2xl font-bold">{v ?? 0}</dd></div>
+        <div key={l} className="min-w-0 border-l-2 border-orange/60 pl-3"><dt className="truncate text-xs font-medium text-muted">{l}</dt><dd className="mt-0.5 font-[family-name:var(--font-head)] text-2xl font-bold">{v ?? 0}</dd></div>
       ))}
     </dl>
   );
@@ -41,7 +41,7 @@ export function Strip({ items }: { items: [string, string | number | undefined][
 export function Panel({ title, actions, children, pad = true }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; pad?: boolean }) {
   return (
     <section className="dx-card min-w-0 overflow-hidden">
-      {(title || actions) && <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3"><h2 className="font-[family-name:var(--font-head)] text-base font-bold">{title}</h2>{actions}</div>}
+      {(title || actions) && <div className="flex items-center justify-between gap-3 px-4 pb-1 pt-4"><h2 className="font-[family-name:var(--font-head)] text-base font-bold">{title}</h2>{actions}</div>}
       <div className={pad ? "p-4" : ""}>{children}</div>
     </section>
   );
@@ -49,13 +49,27 @@ export function Panel({ title, actions, children, pad = true }: { title?: string
 
 export function Table<T>({ rows, cols, empty, art }: { rows: T[]; cols: { head: string; cell: (r: T) => React.ReactNode; className?: string }[]; empty: string; art?: string }) {
   if (!rows.length) return <Empty text={empty} art={art} />;
+  const [first, ...rest] = cols;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[34rem] border-collapse">
-        <thead className="border-b border-line bg-[#fbfaf7]"><tr>{cols.map((c) => <th key={c.head} className="dx-th">{c.head}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i} className="border-b border-line last:border-0 hover:bg-[#fbfaf7]">{cols.map((c) => <td key={c.head} className={`dx-td ${c.className || ""}`}>{c.cell(r)}</td>)}</tr>)}</tbody>
+    <>
+      {/* phones: each row is a card, nothing scrolls sideways */}
+      <ul className="divide-y divide-line md:hidden">
+        {rows.map((r, i) => (
+          <li key={i} className="grid gap-2 px-4 py-3">
+            <div className="min-w-0 break-words text-sm font-semibold">{first.cell(r)}</div>
+            <dl className="grid gap-1.5">
+              {rest.map((c) => (
+                <div key={c.head} className="flex items-center justify-between gap-3 text-sm"><dt className="shrink-0 text-xs text-muted">{c.head}</dt><dd className="min-w-0 text-right">{c.cell(r)}</dd></div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <table className="hidden w-full table-auto border-collapse md:table">
+        <thead className="border-b border-line"><tr>{cols.map((c) => <th key={c.head} className="dx-th">{c.head}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i} className="border-b border-line/70 last:border-0 hover:bg-[#fbfaf7]">{cols.map((c) => <td key={c.head} className={`dx-td break-words ${c.className || ""}`}>{c.cell(r)}</td>)}</tr>)}</tbody>
       </table>
-    </div>
+    </>
   );
 }
 
@@ -78,7 +92,7 @@ export const Badge = ({ children }: { children: string }) => (
 );
 
 export const Bar = ({ value }: { value: number }) => (
-  <div className="flex items-center gap-2"><div className="h-1.5 w-24 overflow-hidden rounded-full bg-[#ebe9e3]"><div className="h-full rounded-full bg-orange" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div><span className="text-xs text-muted">{Math.round(value)}%</span></div>
+  <div className="flex items-center gap-2"><div className="h-1.5 w-full min-w-16 max-w-28 flex-1 overflow-hidden rounded-full bg-[#ebe9e3]"><div className="h-full rounded-full bg-orange" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div><span className="text-xs text-muted">{Math.round(value)}%</span></div>
 );
 
 export const Field = ({ label, children }: { label: string; children: React.ReactNode }) => <label className="block"><span className="dx-label">{label}</span>{children}</label>;
