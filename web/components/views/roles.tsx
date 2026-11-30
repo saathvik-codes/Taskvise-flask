@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { apiBase } from "@/lib/nav";
 import { Avatar, Badge, Bar, Empty, Field, Loading, Msg, Page, Panel, Strip, Table, ViewLink, useApi } from "@/components/kit";
 import { Confirm } from "@/components/Modal";
+import { Bars, Donut, HBars } from "@/components/charts";
 import { useRole } from "./common";
 
 const arr = (x: any): any[] => (Array.isArray(x) ? x : []);
@@ -80,6 +81,10 @@ export function EmployeeReports() {
   return (
     <Page title="Reports" subtitle={data?.period || ""}>
       <Strip items={[["Tasks", s.totalTasks], ["Completed", s.completedTasks], ["In progress", s.inProgressTasks], ["Completion", `${s.completionRate ?? 0}%`]]} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Tasks by status"><Donut centre={`${s.completionRate ?? 0}%`} data={[{ label: "Completed", value: Number(s.completedTasks || 0) }, { label: "In progress", value: Number(s.inProgressTasks || 0) }, { label: "Not started", value: Number(s.pendingTasks || 0) }, { label: "Other", value: Math.max(0, Number(s.totalTasks || 0) - Number(s.completedTasks || 0) - Number(s.inProgressTasks || 0) - Number(s.pendingTasks || 0)) }]} /></Panel>
+        <Panel title="Work and leave"><Bars labels={["Tasks", "Projects", "Leave"]} series={[{ name: "Total", values: [Number(s.totalTasks || 0), Number(s.totalProjects || 0), Number(s.approvedLeaves || 0) + Number(s.pendingLeaves || 0)] }, { name: "Done or approved", values: [Number(s.completedTasks || 0), 0, Number(s.approvedLeaves || 0)] }]} /></Panel>
+      </div>
       <Panel title={data?.reportTitle || "Summary"}>
         <Row k="Performance grade" v={data?.performanceGrade || "-"} /><Row k="Projects" v={s.totalProjects ?? 0} /><Row k="Pending tasks" v={s.pendingTasks ?? 0} />
         <Row k="Leave approved" v={s.approvedLeaves ?? 0} /><Row k="Leave pending" v={s.pendingLeaves ?? 0} />
@@ -153,6 +158,10 @@ export function LeadReports() {
   return (
     <Page title="Reports" subtitle="Productivity and delivery across your people.">
       <Strip items={[["Active people", d.activeEmployees], ["Projects", d.activeProjects], ["Completion", `${d.completionRate ?? 0}%`], ["Productivity", `${d.avgProductivity ?? 0}%`]]} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Productivity by person"><HBars unit="%" max={100} data={arr(d.employeePerformance).map((r) => ({ label: String(r.name), value: Math.round(Number(r.productivity || 0)) })).sort((a, b) => b.value - a.value).slice(0, 8)} /></Panel>
+        <Panel title="Tasks completed by person"><HBars data={arr(d.employeePerformance).map((r) => ({ label: String(r.name), value: Number(r.completedTasks || 0) })).sort((a, b) => b.value - a.value).slice(0, 8)} /></Panel>
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Departments" pad={false}>
           <Table rows={arr(d.departmentStats)} empty="No data." art="tv-empty-analytics" cols={[{ head: "Department", cell: (r) => <b>{r.department}</b> }, { head: "People", cell: (r) => r.employee_count }, { head: "Projects", cell: (r) => r.project_count }, { head: "Progress", cell: (r) => <Bar value={Number(r.avg_progress || 0)} /> }]} />

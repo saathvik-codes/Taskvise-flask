@@ -1,4 +1,5 @@
 "use client";
+import { Bars, Donut, HBars } from "@/components/charts";
 import Link from "next/link";
 import { useState } from "react";
 import { api, money, when } from "@/lib/api";
@@ -251,6 +252,12 @@ export function AdminAnalytics() {
     <Page title="Analytics" subtitle={co.company || "Delivery across departments and months."}>
       {error && <Msg>{error}</Msg>}
       <Strip items={[["People", co.employee_count], ["Projects", co.project_count], ["Tasks", co.task_count], ["Departments", arr(d.department_stats).length]]} />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Tasks per month"><Bars labels={arr(d.monthly_stats).map((r) => String(r.month))} series={[{ name: "Created", values: arr(d.monthly_stats).map((r) => Number(r.tasks || 0)) }, { name: "Completed", values: arr(d.monthly_stats).map((r) => Number(r.completed || 0)) }]} /></Panel>
+        <Panel title="People by department"><Donut data={arr(d.department_stats).map((r) => ({ label: String(r.department), value: Number(r.employee_count || 0) }))} /></Panel>
+        <Panel title="Productivity by department"><HBars unit="%" max={100} data={arr(d.department_stats).map((r) => ({ label: String(r.department), value: Math.round(Number(r.productivity || 0)) }))} /></Panel>
+        <Panel title="Top performers by tasks done"><HBars data={arr(d.top_performers).slice(0, 8).map((r) => ({ label: String(r.name), value: Number(r.completed_tasks ?? 0) }))} /></Panel>
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Departments" pad={false}><Table rows={arr(d.department_stats)} empty="No department data." art="tv-empty-analytics" cols={[{ head: "Department", cell: (r) => <b>{r.department}</b> }, { head: "People", cell: (r) => r.employee_count }, { head: "Projects", cell: (r) => r.project_count }, { head: "Progress", cell: (r) => <Bar value={Number(r.avg_progress || 0)} /> }, { head: "Productivity", cell: (r) => `${Math.round(Number(r.productivity || 0))}%` }]} /></Panel>
         <Panel title="Last six months" pad={false}><Table rows={arr(d.monthly_stats)} empty="No monthly data." art="tv-empty-analytics" cols={[{ head: "Month", cell: (r) => <b>{r.month}</b> }, { head: "Tasks", cell: (r) => r.tasks }, { head: "Completed", cell: (r) => r.completed }, { head: "Hours", cell: (r) => r.hours }]} /></Panel>
