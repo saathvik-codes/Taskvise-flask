@@ -66,6 +66,14 @@ export function ProfileView() {
     <Page title="Profile" subtitle={`${user!.email} · ${e.department || ""}`}>
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title="Your details">
+          <div className="mb-4 flex items-center gap-4">
+            <label className="group relative size-20 shrink-0 cursor-pointer" title="Change photo">
+              {e.avatar_url ? <img src={`/static/${String(e.avatar_url).replace(/^\/?static\//, "")}`} alt="" className="size-20 rounded-full object-cover" onError={(ev) => { (ev.target as HTMLImageElement).style.display = "none"; }} /> : <span className="grid size-20 place-items-center rounded-full bg-orange-soft text-xl font-bold text-orange-dark">{String(form.name || "?").split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span>}
+              <span className="absolute -bottom-0.5 -right-0.5 grid size-7 place-items-center rounded-full border-2 border-white bg-orange text-white shadow group-hover:bg-orange-dark" aria-hidden="true"><svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg></span>
+              <input className="sr-only" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload profile photo" onChange={(ev) => avatar(ev.target.files?.[0] || null)} />
+            </label>
+            <div><b className="block">{form.name}</b><span className="text-sm text-muted">Click the photo to upload a new one.</span>{amsg && <Msg ok={amsg.ok}>{amsg.text}</Msg>}</div>
+          </div>
           <form onSubmit={save} className="grid gap-3">
             <Field label="Full name"><input className="dx-input" required value={form.name} onChange={(x) => set("name", x.target.value)} /></Field>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -77,12 +85,6 @@ export function ProfileView() {
             {msg && <Msg ok={msg.ok}>{msg.text}</Msg>}
             <button className="dx-btn dx-primary justify-self-start">Save changes</button>
           </form>
-        </Panel>
-        <Panel title="Profile photo">
-          <div className="flex items-center gap-4">
-            {e.avatar_url ? <img src={`/static/${String(e.avatar_url).replace(/^\/?static\//, "")}`} alt="" className="size-16 rounded-xl object-cover" onError={(ev) => { (ev.target as HTMLImageElement).style.display = "none"; }} /> : <Avatar name={form.name} />}
-            <div className="grid gap-2"><input className="dx-input" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Choose a photo" onChange={(ev) => avatar(ev.target.files?.[0] || null)} />{amsg && <Msg ok={amsg.ok}>{amsg.text}</Msg>}</div>
-          </div>
         </Panel>
         <Panel title="Change password">
           <form onSubmit={changePw} className="grid gap-3">
