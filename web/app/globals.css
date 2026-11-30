@@ -39,3 +39,6 @@ input[type="file"].dx-input::file-selector-button:hover { border-color: #b9b6ad;
 html, body { background-color: var(--color-paper); color: var(--color-ink); }
 
 html, body { overflow-x: clip; }
+
+/* Whatever else injects a dark body rule (framework error pages, extensions), the page stays light */
+@media (prefers-color-scheme: dark) { html, body { background-color: var(--color-paper) !important; color: var(--color-ink) !important; color-scheme: only light; } }
