@@ -38,4 +38,4 @@ input[type="file"].dx-input::file-selector-button:hover { border-color: #b9b6ad;
 :root { color-scheme: only light; }
 html, body { background-color: var(--color-paper); color: var(--color-ink); }
 
-html, body { overflow-x: hidden; }
+html, body { overflow-x: clip; }

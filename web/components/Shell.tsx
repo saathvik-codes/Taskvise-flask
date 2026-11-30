@@ -52,8 +52,8 @@ export default function Shell({ role, children }: { role: Role; children: React.
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside className="sticky top-0 hidden h-dvh border-r border-line bg-rail lg:block">{rail}</aside>
+    <div className="min-h-dvh lg:pl-64">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 overflow-hidden border-r border-line bg-rail lg:block">{rail}</aside>
       <div className="min-w-0">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-white/95 px-4 lg:hidden">
           <button aria-label="Open menu" onClick={() => setOpen(true)} className="grid size-9 place-items-center rounded-lg border border-line"><Menu className="size-5" /></button>
